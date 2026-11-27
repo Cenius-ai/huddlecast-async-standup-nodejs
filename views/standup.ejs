@@ -1,0 +1,104 @@
+<header class="page-head">
+  <div class="page-head-main">
+    <p class="eyebrow">Standup · <%= squad.name %></p>
+    <h1><%= today.weekdayName %> standup</h1>
+  </div>
+  <div class="page-head-side">
+    <span class="badge <%= today.isOpen ? 'badge--open' : (today.isActiveDay ? 'badge--closed' : 'badge--idle') %>">
+      <%= today.isOpen ? 'Open' : (today.isActiveDay ? 'Closed' : 'Inactive day') %>
+    </span>
+    <span class="stamp"><%= today.stateLabel %></span>
+  </div>
+</header>
+
+<% if (!today.isActiveDay) { %>
+  <section class="panel panel--notice">
+    <h2>No standup today</h2>
+    <p>
+      <%= squad.name %> answers on <strong><%= today.activeDayLabel || '' %></strong><% if (!today.activeDayLabel) { %><strong>selected weekdays</strong><% } %>.
+      <% if (today.nextActiveDay) { %>
+        The next standup is <strong><%= today.nextActiveDay.name %></strong> (<%= today.nextActiveDate %>), deadline <%= today.deadlineTime %> (<%= today.timezone %>).
+      <% } %>
+    </p>
+    <p><a class="btn btn--secondary btn--sm" href="/?squadId=<%= squad.id %>">Back to today</a></p>
+  </section>
+<% } else { %>
+
+<section class="panel">
+  <div class="panel-head">
+    <h2><%= questions.length %> questions · <%= today.localDate %></h2>
+    <p class="stamp"><%= today.deadlineLabel %></p>
+  </div>
+  <p class="panel-note">
+    <% if (submission) { %>
+      You already saved a standup today at <strong><%= format.formatStamp(submission.updated_at) %></strong>.
+      Saving again updates it — no duplicate standup is created.
+    <% } else { %>
+      First submission today. Every active question needs an answer before it saves.
+    <% } %>
+    <% if (today.deadlinePassed) { %>
+      It is past the deadline, so this one will be marked <span class="badge badge--late">late</span> on the dashboard.
+    <% } %>
+  </p>
+
+  <% if (formError) { %>
+    <p class="form-error form-error--banner" role="alert">
+      <span class="form-error-glyph" aria-hidden="true">!</span> <%= formError %>
+    </p>
+  <% } %>
+
+  <form method="post" action="/squads/<%= squad.id %>/standup" class="form form--standup" data-busy-form novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+
+    <% questions.forEach(function (question, index) { %>
+      <% const key = 'answer-' + question.id; const error = errors[key]; %>
+      <div class="field">
+        <label for="q-<%= question.id %>">
+          <span class="q-index" aria-hidden="true"><%= String(index + 1).padStart(2, '0') %></span>
+          <%= question.prompt %>
+        </label>
+        <textarea
+          id="q-<%= question.id %>"
+          name="answer_<%= question.id %>"
+          rows="3"
+          maxlength="2000"
+          aria-invalid="<%= error ? 'true' : 'false' %>"
+          <%= error ? `aria-describedby="err-${question.id}"` : '' %>
+          <%= index === 0 ? 'autofocus' : '' %>
+        ><%= values.answers[question.id] || '' %></textarea>
+        <% if (error) { %>
+          <p class="field-error" id="err-<%= question.id %>"><%= error %></p>
+        <% } %>
+      </div>
+    <% }); %>
+
+    <div class="field">
+      <label for="blockers">Blockers <span class="label-hint">one blocker per line — each line lands in the escalation queue</span></label>
+      <textarea
+        id="blockers"
+        name="blockers"
+        rows="3"
+        aria-invalid="<%= errors.blockers ? 'true' : 'false' %>"
+        placeholder="Waiting on the design review for the nav"
+      ><%= values.blockers %></textarea>
+      <% if (errors.blockers) { %>
+        <p class="field-error"><%= errors.blockers %></p>
+      <% } %>
+      <% if (lockedBlockers.length) { %>
+        <p class="field-note">
+          <%= lockedBlockers.length %> blocker line<%= lockedBlockers.length === 1 ? '' : 's' %> already picked up or resolved stay in the queue even if you remove the line here.
+        </p>
+      <% } %>
+    </div>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn--primary" data-busy-label="Saving…">
+        <%= submission ? 'Save changes' : 'Submit standup' %>
+      </button>
+      <a class="btn btn--ghost" href="/?squadId=<%= squad.id %>">Cancel</a>
+      <p class="form-hint muted">Saved to <%= today.timezone %> · <%= today.localTime %> local time</p>
+    </div>
+  </form>
+</section>
+
+<% } %>

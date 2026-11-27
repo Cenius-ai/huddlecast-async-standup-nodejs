@@ -1,0 +1,188 @@
+<%
+  const pageScript = '/js/chart.js';
+%>
+<% if (noSquads) { %>
+  <header class="page-head">
+    <h1>Today</h1>
+  </header>
+  <section class="panel empty-state">
+    <p class="empty-glyph" aria-hidden="true">┌ ┐</p>
+    <h2>You are not in a squad yet</h2>
+    <p class="muted">Huddlecast seeds its squads and memberships. Ask a squad lead to add you, or reset the demo database with <code>npm run db:reset</code>.</p>
+  </section>
+<% } else { %>
+
+<header class="page-head">
+  <div class="page-head-main">
+    <p class="eyebrow">Squad · <%= squad.name %></p>
+    <h1>Today <span class="muted h1-sub"><%= today.weekdayName %> · <%= today.localDate %></span></h1>
+  </div>
+  <div class="page-head-side">
+    <span class="badge <%= today.isOpen ? 'badge--open' : (today.isActiveDay ? 'badge--closed' : 'badge--idle') %>">
+      <%= today.isActiveDay ? (today.isOpen ? 'Open' : 'Closed') : 'Inactive day' %>
+    </span>
+    <span class="stamp"><%= today.deadlineLabel %></span>
+    <span class="badge badge--role">you are <%= viewerRole || 'a member' %></span>
+  </div>
+</header>
+
+<section class="kpi-row" aria-label="Today at a glance">
+  <div class="kpi">
+    <p class="kpi-label">Submitted</p>
+    <p class="kpi-value"><%= summary.submitted %><span class="kpi-unit">/<%= summary.memberCount %></span></p>
+    <p class="kpi-meta">members answered</p>
+  </div>
+  <div class="kpi">
+    <p class="kpi-label">Pending</p>
+    <p class="kpi-value"><%= summary.pending %></p>
+    <p class="kpi-meta">still to answer</p>
+  </div>
+  <div class="kpi">
+    <p class="kpi-label">This week</p>
+    <p class="kpi-value"><%= summary.weekRate %><span class="kpi-unit">%</span></p>
+    <p class="kpi-meta"><%= summary.weekSubmissions %>/<%= summary.weekOpportunities %> submissions</p>
+  </div>
+  <div class="kpi">
+    <p class="kpi-label">In the queue</p>
+    <p class="kpi-value"><%= summary.openBlockers %></p>
+    <p class="kpi-meta"><a href="/blockers?squadId=<%= squad.id %>">open + claimed</a></p>
+  </div>
+</section>
+
+<% if (!today.isActiveDay) { %>
+  <section class="panel panel--notice">
+    <h2>No standup today</h2>
+    <p>
+      <%= squad.name %> runs standups on <strong><%= summary.activeDayLabel %></strong>.
+      <% if (today.nextActiveDay) { %>
+        The next standup is <strong><%= today.nextActiveDay.name %></strong> (<%= today.nextActiveDate %>), deadline <%= today.deadlineTime %> (<%= today.timezone %>).
+      <% } %>
+    </p>
+    <p class="muted">Nothing is missed on an inactive day — the digest shows an inactive notice too.</p>
+  </section>
+<% } else { %>
+
+<section class="panel" aria-labelledby="member-heading">
+  <div class="panel-head">
+    <h2 id="member-heading">Member status</h2>
+    <a class="btn btn--primary" href="/squads/<%= squad.id %>/standup">
+      <%= viewerStatus && viewerStatus.submitted ? 'Edit your answers' : 'Submit standup' %>
+    </a>
+  </div>
+
+  <% if (viewerStatus && viewerStatus.submitted) { %>
+    <p class="panel-note">
+      You saved your standup at <strong><%= format.formatStamp(viewerStatus.submittedAt) %></strong>.
+      Saving again updates today's answers instead of creating a second one.
+    </p>
+  <% } else { %>
+    <p class="panel-note">
+      Your standup is still pending. The form has <%= squad.name %>'s questions —
+      saving twice in one day updates the same answer.
+    </p>
+  <% } %>
+
+  <div class="table-wrap">
+    <table class="table">
+      <thead>
+        <tr>
+          <th scope="col">Member</th>
+          <th scope="col">Role</th>
+          <th scope="col">Status</th>
+          <th scope="col">Saved</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% members.forEach(function (member) { %>
+          <tr>
+            <td data-label="Member">
+              <span class="member-name"><%= member.name %></span>
+              <% if (member.userId === viewer.id) { %><span class="badge badge--you">you</span><% } %>
+            </td>
+            <td data-label="Role"><span class="badge badge--role"><%= member.role %></span></td>
+            <td data-label="Status">
+              <% if (member.submitted) { %>
+                <span class="badge badge--submitted">submitted</span>
+                <% if (member.late) { %><span class="badge badge--late">late</span><% } %>
+              <% } else { %>
+                <span class="badge badge--pending">pending</span>
+              <% } %>
+            </td>
+            <td data-label="Saved" class="num"><%= member.submitted ? format.formatStamp(member.submittedAt) : '—' %></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<% } %>
+
+<section class="panel" aria-labelledby="chart-heading">
+  <div class="panel-head">
+    <h2 id="chart-heading">Participation · last four weeks</h2>
+    <p class="stamp">active days: <%= summary.activeDayLabel %></p>
+  </div>
+
+  <div
+    class="chart"
+    id="participation-chart"
+    data-squad-id="<%= squad.id %>"
+    data-endpoint="/api/squads/<%= squad.id %>/participation"
+  >
+    <% if (!participation.hasData) { %>
+      <p class="chart-empty">No standups yet — the first bar appears once the squad answers.</p>
+    <% } else { %>
+      <p class="chart-loading">Loading participation…</p>
+    <% } %>
+  </div>
+
+  <div class="table-wrap">
+    <table class="table table--compact">
+      <caption class="sr-only">Weekly participation rate for <%= squad.name %></caption>
+      <thead>
+        <tr>
+          <th scope="col">Week</th>
+          <th scope="col" class="num-col">Submitters</th>
+          <th scope="col" class="num-col">Submissions</th>
+          <th scope="col" class="num-col">Rate</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% participation.weeks.forEach(function (week) { %>
+          <tr>
+            <td data-label="Week"><%= week.label %></td>
+            <td data-label="Submitters" class="num"><%= week.submitters %>/<%= week.activeMembers %></td>
+            <td data-label="Submissions" class="num"><%= week.submissions %>/<%= week.opportunities %></td>
+            <td data-label="Rate" class="num"><%= week.rate %>%</td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="panel" aria-labelledby="blockers-heading">
+  <div class="panel-head">
+    <h2 id="blockers-heading">Blocker queue</h2>
+    <a class="btn btn--secondary btn--sm" href="/blockers?squadId=<%= squad.id %>">Open queue</a>
+  </div>
+  <% if (queue.length === 0) { %>
+    <p class="empty-inline">No open blockers — nice. Lines added to a standup land here automatically.</p>
+  <% } else { %>
+    <ul class="queue-list">
+      <% queue.slice(0, 4).forEach(function (blocker) { %>
+        <li>
+          <span class="badge badge--<%= blocker.status %>"><%= blocker.status %></span>
+          <span class="queue-text"><%= blocker.line_text %></span>
+          <span class="muted queue-meta"><%= blocker.author_name %> · <%= blocker.local_date %><% if (blocker.claimer_name) { %> · claimed by <%= blocker.claimer_name %><% } %></span>
+        </li>
+      <% }); %>
+    </ul>
+    <% if (queue.length > 4) { %>
+      <p class="panel-note muted"><%= queue.length - 4 %> more in the queue.</p>
+    <% } %>
+  <% } %>
+</section>
+
+<% } %>

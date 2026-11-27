@@ -1,0 +1,172 @@
+<%
+  const weekdays = [
+    { value: 1, label: 'Mon' },
+    { value: 2, label: 'Tue' },
+    { value: 3, label: 'Wed' },
+    { value: 4, label: 'Thu' },
+    { value: 5, label: 'Fri' },
+    { value: 6, label: 'Sat' },
+    { value: 7, label: 'Sun' },
+  ];
+%>
+<header class="page-head">
+  <div class="page-head-main">
+    <p class="eyebrow">Settings · <%= squad.name %></p>
+    <h1>Schedule &amp; question set</h1>
+  </div>
+  <div class="page-head-side">
+    <span class="badge badge--role">your role: <%= viewerRole %></span>
+  </div>
+</header>
+
+<% if (forbidden) { %>
+  <p class="form-error form-error--banner" role="alert">
+    <span class="form-error-glyph" aria-hidden="true">!</span> <%= forbidden %>
+  </p>
+<% } %>
+
+<% if (readOnly) { %>
+  <p class="panel-note panel-note--readonly">
+    You are a <strong><%= viewerRole %></strong> of <%= squad.name %>, so these settings are read-only for you.
+    A squad lead can change the timezone, deadline, active weekdays and question set.
+  </p>
+<% } %>
+
+<section class="panel" aria-labelledby="schedule-heading">
+  <div class="panel-head">
+    <h2 id="schedule-heading">Standup schedule</h2>
+    <p class="stamp">deadline is interpreted in the squad's own timezone</p>
+  </div>
+
+  <% if (formError) { %>
+    <p class="form-error form-error--banner" role="alert">
+      <span class="form-error-glyph" aria-hidden="true">!</span> <%= formError %>
+    </p>
+  <% } %>
+
+  <form method="post" action="/squads/<%= squad.id %>/settings" class="form form--settings" data-busy-form novalidate>
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+
+    <div class="field">
+      <label for="timezone">IANA timezone</label>
+      <input
+        id="timezone"
+        name="timezone"
+        type="text"
+        value="<%= settingsValues.timezone %>"
+        list="timezone-options"
+        aria-invalid="<%= fieldErrors.timezone ? 'true' : 'false' %>"
+        <%= readOnly ? 'disabled' : '' %>
+        required
+      />
+      <datalist id="timezone-options">
+        <option value="Europe/Berlin"></option>
+        <option value="Europe/London"></option>
+        <option value="Europe/Lisbon"></option>
+        <option value="America/New_York"></option>
+        <option value="America/Chicago"></option>
+        <option value="America/Los_Angeles"></option>
+        <option value="Asia/Kolkata"></option>
+        <option value="Asia/Tokyo"></option>
+        <option value="Australia/Sydney"></option>
+        <option value="UTC"></option>
+      </datalist>
+      <% if (fieldErrors.timezone) { %><p class="field-error"><%= fieldErrors.timezone %></p><% } %>
+      <p class="field-note">Anything the runtime's <code>Intl</code> API recognises works — e.g. <code>Europe/Berlin</code>.</p>
+    </div>
+
+    <div class="field">
+      <label for="deadline_time">Deadline (24h)</label>
+      <input
+        id="deadline_time"
+        name="deadline_time"
+        type="time"
+        value="<%= settingsValues.deadline_time %>"
+        aria-invalid="<%= fieldErrors.deadline_time ? 'true' : 'false' %>"
+        <%= readOnly ? 'disabled' : '' %>
+        required
+      />
+      <% if (fieldErrors.deadline_time) { %><p class="field-error"><%= fieldErrors.deadline_time %></p><% } %>
+      <p class="field-note">Submissions after this time are accepted and marked late.</p>
+    </div>
+
+    <fieldset class="field field--weekdays">
+      <legend>Active weekdays</legend>
+      <div class="weekday-checks">
+        <% weekdays.forEach(function (day) { %>
+          <label class="check">
+            <input
+              type="checkbox"
+              name="active_weekdays"
+              value="<%= day.value %>"
+              <%= settingsValues.active_weekdays.includes(day.value) ? 'checked' : '' %>
+              <%= readOnly ? 'disabled' : '' %>
+            />
+            <span><%= day.label %></span>
+          </label>
+        <% }); %>
+      </div>
+      <% if (fieldErrors.active_weekdays) { %><p class="field-error"><%= fieldErrors.active_weekdays %></p><% } %>
+      <p class="field-note">Days that are not active are never counted as missed standups.</p>
+    </fieldset>
+
+    <% if (!readOnly) { %>
+      <div class="form-actions">
+        <button type="submit" class="btn btn--primary" data-busy-label="Saving…">Save schedule</button>
+      </div>
+    <% } %>
+  </form>
+</section>
+
+<section class="panel" aria-labelledby="questions-heading">
+  <div class="panel-head">
+    <h2 id="questions-heading">Question set</h2>
+    <p class="stamp"><%= questions.filter(function (q) { return q.active; }).length %> active of <%= questions.length %></p>
+  </div>
+
+  <% if (questionError) { %>
+    <p class="form-error" role="alert"><span class="form-error-glyph" aria-hidden="true">!</span> <%= questionError %></p>
+  <% } %>
+
+  <%- include('partials/question-list', { squad: squad, questions: questions, readOnly: readOnly, csrfToken: csrfToken }) %>
+
+  <% if (!readOnly) { %>
+    <form method="post" action="/squads/<%= squad.id %>/questions" class="form form--add-question" data-busy-form novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div class="field">
+        <label for="new-prompt">Add a question</label>
+        <input id="new-prompt" type="text" name="prompt" maxlength="160" placeholder="What did you ship since the last standup?" required />
+        <p class="field-note">New questions are appended to the end of the set and appear on the standup form immediately.</p>
+      </div>
+      <button type="submit" class="btn btn--secondary" data-busy-label="Adding…">Add question</button>
+    </form>
+  <% } %>
+</section>
+
+<section class="panel" aria-labelledby="roster-heading">
+  <div class="panel-head">
+    <h2 id="roster-heading">Roster</h2>
+    <p class="stamp"><%= members.length %> members</p>
+  </div>
+  <div class="table-wrap">
+    <table class="table table--compact">
+      <thead>
+        <tr>
+          <th scope="col">Member</th>
+          <th scope="col">Email</th>
+          <th scope="col">Role</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% members.forEach(function (member) { %>
+          <tr>
+            <td data-label="Member"><%= member.name %><% if (member.id === viewer.id) { %> <span class="badge badge--you">you</span><% } %></td>
+            <td data-label="Email" class="mono"><%= member.email %></td>
+            <td data-label="Role"><span class="badge badge--role"><%= member.role %></span></td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+  <p class="panel-note muted">Memberships are seeded in this MVP — there is no invite flow yet.</p>
+</section>

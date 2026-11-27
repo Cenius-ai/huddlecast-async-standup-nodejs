@@ -1,0 +1,86 @@
+<section class="auth">
+  <div class="auth-card">
+    <header class="auth-head">
+      <p class="wordmark wordmark--lg">
+        <span class="wordmark-prompt" aria-hidden="true">&gt;</span>
+        <span>huddlecast</span><span class="caret" aria-hidden="true"></span>
+      </p>
+      <h1>Async standup for remote squads</h1>
+      <p class="auth-lede">
+        One form per day, a digest per squad, and a blocker queue someone actually picks up.
+      </p>
+    </header>
+
+    <% if (formError) { %>
+      <p class="form-error form-error--banner" role="alert">
+        <span class="form-error-glyph" aria-hidden="true">!</span> <%= formError %>
+      </p>
+    <% } %>
+
+    <form method="post" action="/login" class="form" data-busy-form novalidate>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <input type="hidden" name="next" value="<%= next %>" />
+
+      <div class="field">
+        <label for="email">Email</label>
+        <input
+          id="email"
+          name="email"
+          type="email"
+          autocomplete="username"
+          inputmode="email"
+          value="<%= values.email %>"
+          aria-invalid="<%= fieldErrors.email ? 'true' : 'false' %>"
+          <%= fieldErrors.email ? 'aria-describedby="email-error"' : '' %>
+          required
+        />
+        <% if (fieldErrors.email) { %>
+          <p class="field-error" id="email-error"><%= fieldErrors.email %></p>
+        <% } %>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <div class="field-row">
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            aria-invalid="<%= fieldErrors.password ? 'true' : 'false' %>"
+            <%= fieldErrors.password ? 'aria-describedby="password-error"' : '' %>
+            required
+          />
+          <button type="button" class="btn btn--ghost btn--sm toggle-password" data-toggle-password aria-controls="password" aria-pressed="false">
+            Show
+          </button>
+        </div>
+        <% if (fieldErrors.password) { %>
+          <p class="field-error" id="password-error"><%= fieldErrors.password %></p>
+        <% } %>
+      </div>
+
+      <button type="submit" class="btn btn--primary btn--block" data-busy-label="Signing in…">
+        Sign in
+      </button>
+    </form>
+
+    <section class="demo-block" aria-labelledby="demo-heading">
+      <h2 id="demo-heading" class="demo-heading">Demo account</h2>
+      <p class="demo-line">
+        <code>Demo: <%= demo.email %> / <%= demo.password %></code>
+      </p>
+      <div class="demo-actions">
+        <button type="button" class="btn btn--secondary btn--sm" data-copy-demo data-demo="<%= demo.email %> / <%= demo.password %>">
+          Copy credentials
+        </button>
+        <button type="button" class="btn btn--ghost btn--sm" data-fill-demo data-demo-email="<%= demo.email %>" data-demo-password="<%= demo.password %>">
+          Fill demo sign-in
+        </button>
+      </div>
+      <p class="demo-note muted">
+        Seeded sample squad with four weeks of standups. Memberships are created by a squad lead — there is no self-service sign-up.
+      </p>
+    </section>
+  </div>
+</section>

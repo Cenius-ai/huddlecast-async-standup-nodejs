@@ -1,0 +1,113 @@
+<% if (noSquads) { %>
+  <header class="page-head"><h1>Digest</h1></header>
+  <section class="panel empty-state">
+    <h2>No squads to digest yet</h2>
+    <p class="muted">You are not a member of a squad, so there are no answers to summarise.</p>
+  </section>
+<% } else { %>
+
+<header class="page-head">
+  <div class="page-head-main">
+    <p class="eyebrow">Digest · <%= squad.name %></p>
+    <h1><%= selectedWeekdayName %> digest</h1>
+  </div>
+  <div class="page-head-side">
+    <p class="stamp"><%= digest.day.isToday ? 'Today' : digest.day.shortDate %> · <%= squad.timezone %></p>
+  </div>
+</header>
+
+<form class="filter-bar" method="get" action="/digest">
+  <div class="field field--inline">
+    <label for="squadId">Squad</label>
+    <select id="squadId" name="squadId">
+      <% squads.forEach(function (item) { %>
+        <option value="<%= item.id %>" <%- item.id === squad.id ? 'selected' : '' %>><%= item.name %></option>
+      <% }); %>
+    </select>
+  </div>
+  <div class="field field--inline">
+    <label for="weekday">Weekday</label>
+    <select id="weekday" name="weekday">
+      <% digest.week.forEach(function (day) { %>
+        <option value="<%= day.weekday %>" <%- day.weekday === selectedWeekday ? 'selected' : '' %>>
+          <%= day.longName %><%= day.isActive ? '' : ' (inactive)' %>
+        </option>
+      <% }); %>
+    </select>
+  </div>
+  <button type="submit" class="btn btn--secondary btn--sm">Show digest</button>
+</form>
+
+<nav class="weekday-tabs" aria-label="Weekday">
+  <% digest.week.forEach(function (day) { %>
+    <a
+      class="tab <%= day.isActive ? '' : 'tab--inactive' %> <%= day.weekday === selectedWeekday ? 'tab--active' : '' %>"
+      href="/digest?squadId=<%= squad.id %>&weekday=<%= day.weekday %>"
+      <%- day.weekday === selectedWeekday ? 'aria-current="page"' : '' %>
+    >
+      <span class="tab-day"><%= day.name %></span>
+      <span class="tab-date"><%= day.shortDate %></span>
+    </a>
+  <% }); %>
+</nav>
+
+<% if (!digest.dayIsActive) { %>
+  <section class="panel panel--notice">
+    <h2>Inactive day</h2>
+    <p>
+      <strong><%= digest.day.longName %></strong> is not one of <%= squad.name %>'s active days
+      (active: <strong><%= digest.activeDayLabel %></strong>).
+      No standup runs today, so there is nothing to read and nothing was missed.
+    </p>
+  </section>
+<% } else { %>
+
+<section class="panel" aria-labelledby="digest-heading">
+  <div class="panel-head">
+    <h2 id="digest-heading"><%= digest.day.longName %> · <%= digest.day.shortDate %></h2>
+    <p class="stamp">
+      <strong><%= digest.submitterCount %></strong> of <strong><%= digest.memberCount %></strong> members answered
+    </p>
+  </div>
+
+  <% if (digest.entries.length === 0) { %>
+    <div class="empty-state empty-state--inline">
+      <h3>No answers yet today</h3>
+      <p class="muted">
+        Nobody has answered the <%= squad.name %> standup for <%= digest.day.longName %> yet.
+        Be the first — it takes about a minute.
+      </p>
+      <a class="btn btn--primary btn--sm" href="/squads/<%= squad.id %>/standup">Answer the standup</a>
+    </div>
+  <% } else { %>
+    <div class="digest-list">
+      <% digest.entries.forEach(function (entry) { %>
+        <article class="digest-entry">
+          <header class="digest-entry-head">
+            <h3><%= entry.name %></h3>
+            <p class="muted"><%= format.formatStamp(entry.submittedAt) %></p>
+          </header>
+          <dl class="answer-list">
+            <% entry.answers.forEach(function (answer) { %>
+              <dt>
+                <%= answer.prompt %>
+                <% if (!answer.active) { %><span class="badge badge--role">archived question</span><% } %>
+              </dt>
+              <dd><%= answer.body %></dd>
+            <% }); %>
+          </dl>
+        </article>
+      <% }); %>
+    </div>
+
+    <% if (digest.pendingMembers.length) { %>
+      <p class="panel-note muted">
+        Still to answer:
+        <%= digest.pendingMembers.map(function (member) { return member.name; }).join(', ') %>
+      </p>
+    <% } %>
+  <% } %>
+</section>
+
+<% } %>
+<% } %>

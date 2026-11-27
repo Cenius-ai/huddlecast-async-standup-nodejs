@@ -1,0 +1,39 @@
+<% if (questions.length === 0) { %>
+  <p class="empty-inline">No questions yet — add your first prompt below.</p>
+<% } else { %>
+  <ul class="question-list">
+    <% questions.forEach(function (question, index) { %>
+      <li class="question-item <%= question.active ? '' : 'question-item--inactive' %>">
+        <span class="q-index" aria-hidden="true"><%= String(index + 1).padStart(2, '0') %></span>
+
+        <% if (readOnly) { %>
+          <div class="question-body">
+            <p class="question-prompt"><%= question.prompt %></p>
+            <p class="muted question-meta">
+              position <%= question.position %> ·
+              <span class="badge badge--role"><%= question.active ? 'active' : 'inactive' %></span>
+            </p>
+          </div>
+        <% } else { %>
+          <form method="post" action="/squads/<%= squad.id %>/questions/<%= question.id %>" class="question-form" data-busy-form>
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <label class="sr-only" for="prompt-<%= question.id %>">Prompt for question <%= index + 1 %></label>
+            <input id="prompt-<%= question.id %>" type="text" name="prompt" value="<%= question.prompt %>" maxlength="160" required />
+            <label class="sr-only" for="position-<%= question.id %>">Position for question <%= index + 1 %></label>
+            <input id="position-<%= question.id %>" class="input--pos" type="number" name="position" value="<%= question.position %>" min="1" max="99" inputmode="numeric" />
+            <button type="submit" class="btn btn--secondary btn--sm" data-busy-label="Saving…">Save</button>
+          </form>
+          <div class="question-actions">
+            <span class="badge badge--role"><%= question.active ? 'active' : 'inactive' %></span>
+            <% if (question.active) { %>
+              <form method="post" action="/squads/<%= squad.id %>/questions/<%= question.id %>/deactivate" data-busy-form>
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <button type="submit" class="btn btn--ghost btn--sm" data-busy-label="Deactivating…">Deactivate</button>
+              </form>
+            <% } %>
+          </div>
+        <% } %>
+      </li>
+    <% }); %>
+  </ul>
+<% } %>

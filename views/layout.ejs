@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title><%= title %> · Huddlecast Async Standup</title>
+    <meta name="description" content="Huddlecast is a self-hosted async standup for remote squads: configurable question sets, timezone-aware deadlines, digests and blocker escalation." />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="stylesheet" href="/css/app.css" />
+  </head>
+  <body class="<%= viewer ? 'is-authed' : 'is-anon' %>">
+    <a class="skip-link" href="#main">Skip to content</a>
+
+    <% if (viewer) { %>
+      <div class="shell">
+        <%- include('partials/rail') %>
+        <main id="main" class="content">
+          <%- include('partials/flash') %>
+          <%- body %>
+        </main>
+      </div>
+    <% } else { %>
+      <main id="main" class="content content--anon">
+        <%- include('partials/flash') %>
+        <%- body %>
+      </main>
+    <% } %>
+
+    <script src="/js/app.js" defer></script>
+    <% if (typeof pageScript !== 'undefined' && pageScript) { %>
+      <script src="<%= pageScript %>" defer></script>
+    <% } %>
+  </body>
+</html>

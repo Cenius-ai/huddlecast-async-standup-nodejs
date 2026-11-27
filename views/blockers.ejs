@@ -1,0 +1,106 @@
+<% if (!squad) { %>
+  <header class="page-head"><h1>Blockers</h1></header>
+  <section class="panel empty-state">
+    <h2>No squad to escalate to</h2>
+    <p class="muted">You are not a member of a squad yet.</p>
+  </section>
+<% } else { %>
+
+<header class="page-head">
+  <div class="page-head-main">
+    <p class="eyebrow">Escalation queue · <%= squad.name %></p>
+    <h1>Blockers</h1>
+  </div>
+  <div class="page-head-side">
+    <span class="badge badge--open"><%= queue.length %> in queue</span>
+    <span class="stamp"><%= today.timezone %></span>
+  </div>
+</header>
+
+<p class="lede">
+  Every line someone typed into the blockers box of their standup lands here.
+  Anyone in the squad can claim a blocker; only the person who claimed it can resolve it.
+</p>
+
+<% if (queue.length === 0) { %>
+  <section class="panel empty-state">
+    <p class="empty-glyph" aria-hidden="true">┌ ┐</p>
+    <h2>No open blockers — nice</h2>
+    <p class="muted">When a teammate flags something in their standup it shows up here for someone to pick up.</p>
+    <a class="btn btn--primary btn--sm" href="/squads/<%= squad.id %>/standup">Answer today's standup</a>
+  </section>
+<% } else { %>
+  <div class="table-wrap">
+    <table class="table table--queue">
+      <thead>
+        <tr>
+          <th scope="col">Status</th>
+          <th scope="col">Blocker</th>
+          <th scope="col">Raised by</th>
+          <th scope="col">Date</th>
+          <th scope="col">Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <% queue.forEach(function (blocker) { %>
+          <tr id="blocker-<%= blocker.id %>">
+            <td data-label="Status">
+              <span class="badge badge--<%= blocker.status %>"><%= blocker.status %></span>
+            </td>
+            <td data-label="Blocker">
+              <span class="queue-text"><%= blocker.line_text %></span>
+              <% if (blocker.claimer_name) { %>
+                <p class="muted queue-meta">claimed by <%= blocker.claimer_name %><%= blocker.claimed_at ? ' · ' + format.timeAgo(blocker.claimed_at) : '' %></p>
+              <% } %>
+              <% if (rowError && rowError.id === blocker.id) { %>
+                <p class="field-error" role="alert"><%= rowError.message %></p>
+              <% } %>
+            </td>
+            <td data-label="Raised by"><%= blocker.author_name %></td>
+            <td data-label="Date" class="num"><%= blocker.local_date %></td>
+            <td data-label="Action" class="action-cell">
+              <% if (blocker.status === 'open') { %>
+                <form method="post" action="/blockers/<%= blocker.id %>/claim" data-busy-form>
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                  <input type="hidden" name="squadId" value="<%= squad.id %>" />
+                  <button type="submit" class="btn btn--secondary btn--sm" data-busy-label="Claiming…">Claim</button>
+                </form>
+              <% } else if (blocker.claimed_by === viewer.id) { %>
+                <form method="post" action="/blockers/<%= blocker.id %>/resolve" data-busy-form>
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                  <input type="hidden" name="squadId" value="<%= squad.id %>" />
+                  <button type="submit" class="btn btn--primary btn--sm" data-busy-label="Resolving…">Resolve</button>
+                </form>
+              <% } else { %>
+                <span class="muted">claimed by <%= blocker.claimer_name %></span>
+              <% } %>
+            </td>
+          </tr>
+        <% }); %>
+      </tbody>
+    </table>
+  </div>
+<% } %>
+
+<% if (resolved.length) { %>
+  <section class="panel" aria-labelledby="resolved-heading">
+    <div class="panel-head">
+      <h2 id="resolved-heading">Recently resolved</h2>
+      <span class="stamp"><%= resolved.length %> shown</span>
+    </div>
+    <ul class="queue-list">
+      <% resolved.forEach(function (blocker) { %>
+        <li>
+          <span class="badge badge--resolved">resolved</span>
+          <span class="queue-text"><%= blocker.line_text %></span>
+          <span class="muted queue-meta">
+            <%= blocker.author_name %><% if (blocker.claimer_name) { %> → resolved by <%= blocker.claimer_name %><% } %>
+            <% if (blocker.resolved_at) { %>· <%= format.timeAgo(blocker.resolved_at) %><% } %>
+          </span>
+        </li>
+      <% }); %>
+    </ul>
+  </section>
+<% } %>
+
+<% } %>

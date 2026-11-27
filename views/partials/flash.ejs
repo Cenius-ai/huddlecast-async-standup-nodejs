@@ -1,0 +1,6 @@
+<% if (flash) { %>
+  <p class="flash flash--<%= flash.type %>" role="status">
+    <span class="flash-glyph" aria-hidden="true"><%= flash.type === 'error' ? '!' : '$' %></span>
+    <%= flash.message %>
+  </p>
+<% } %>

@@ -1,0 +1,61 @@
+<%
+  const navSquadId = activeSquadId || defaultSquadId;
+  const param = navSquadId ? `?squadId=${navSquadId}` : '';
+  const viewerRole = (viewerSquads.find((squad) => squad.id === activeSquadId) || viewerSquads[0] || {}).role;
+  const isActive = (target) => currentPath === target;
+%>
+<aside class="rail">
+  <div class="rail-head">
+    <a class="wordmark" href="/">
+      <span class="wordmark-prompt" aria-hidden="true">&gt;</span>
+      <span>huddlecast</span><span class="caret" aria-hidden="true"></span>
+    </a>
+    <p class="rail-sub">async standup</p>
+  </div>
+
+  <nav class="rail-nav" aria-label="Main">
+    <a href="<%= `/` + param %>" <%- isActive('/') ? 'aria-current="page"' : '' %>>
+      <span class="nav-glyph" aria-hidden="true">▚</span> Today
+    </a>
+    <a href="<%= `/digest` + param %>" <%- isActive('/digest') ? 'aria-current="page"' : '' %>>
+      <span class="nav-glyph" aria-hidden="true">▤</span> Digest
+    </a>
+    <a href="<%= `/blockers` + param %>" <%- isActive('/blockers') ? 'aria-current="page"' : '' %>>
+      <span class="nav-glyph" aria-hidden="true">▞</span> Blockers
+      <% if (openBlockerCount > 0) { %>
+        <span class="nav-count" aria-label="<%= openBlockerCount %> open blockers"><%= openBlockerCount %></span>
+      <% } %>
+    </a>
+    <a href="<%= navSquadId ? `/squads/${navSquadId}/settings` : '/' %>" <%- currentPath.startsWith('/squads') ? 'aria-current="page"' : '' %>>
+      <span class="nav-glyph" aria-hidden="true">▣</span> Settings
+    </a>
+  </nav>
+
+  <div class="rail-section">
+    <p class="rail-label">Squads</p>
+    <ul class="squad-list">
+      <% viewerSquads.forEach(function (squad) { %>
+        <li>
+          <a class="squad-item" href="<%= `/?squadId=${squad.id}` %>" <%- squad.id === navSquadId ? 'aria-current="true"' : '' %>>
+            <span class="squad-name"><%= squad.name %></span>
+            <span class="badge badge--role"><%= squad.role %></span>
+          </a>
+          <p class="squad-meta"><%= squad.deadline_time %> · <%= squad.timezone %></p>
+        </li>
+      <% }); %>
+    </ul>
+  </div>
+
+  <div class="rail-user">
+    <p class="rail-label">Signed in</p>
+    <p class="rail-user-name"><%= viewer.name %></p>
+    <p class="rail-user-meta">
+      <span class="badge badge--role"><%= viewerRole || 'member' %></span>
+      <span class="muted"><%= viewer.email %></span>
+    </p>
+    <form method="post" action="/logout" data-busy-form>
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <button type="submit" class="btn btn--ghost btn--sm">Log out</button>
+    </form>
+  </div>
+</aside>
